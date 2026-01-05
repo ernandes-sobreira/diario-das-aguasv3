@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diário das Águas 💧</title>
+  <style>
+    :root{ --bg:#f5fbff; --card:#fff; --ink:#1e293b; --muted:#64748b; --brand:#2bb7da; --brand-2:#5eead4; --accent:#4ade80; --shadow:0 10px 25px rgba(0,0,0,.08); --radius:18px }
+    [data-contrast="high"]{ --bg:#fff; --card:#fff; --ink:#000; --muted:#111 }
+    *{box-sizing:border-box} html,body{height:100%} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Noto Sans,sans-serif;color:var(--ink);background:linear-gradient(120deg,var(--bg),#eaf9ff 50%,#f0fffb)}
+    header{position:sticky;top:0;z-index:10;backdrop-filter:saturate(1.2) blur(6px);background:linear-gradient(90deg, rgba(43,183,218,.9), rgba(94,234,212,.9));color:#003041;box-shadow:var(--shadow)}
+    .wrap{max-width:1100px;margin:0 auto;padding:14px 18px}.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.title{font-weight:800;display:flex;align-items:center;gap:10px}.logo{width:38px;height:38px;border-radius:12px;background:#fff;display:grid;place-items:center;box-shadow:var(--shadow)}.pill{background:#ffffffaa;padding:6px 10px;border-radius:999px;font-size:13px}.grow{flex:1}
+    main{max-width:1100px;margin:18px auto;padding:0 18px 24px}.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap}.tab{border:none;background:#fff;color:#0f172a;padding:10px 14px;border-radius:999px;box-shadow:var(--shadow);cursor:pointer;font-weight:600}.tab[aria-selected="true"]{background:linear-gradient(90deg,var(--brand),var(--brand-2));color:#003041}
+    .grid{display:grid;gap:16px}@media(min-width:900px){.grid-2{grid-template-columns:2fr 1fr}.grid-3{grid-template-columns:1.2fr 1fr 1fr}}
+    label{font-size:13px;color:var(--muted);margin-bottom:4px;display:block}input,select,textarea{width:100%;padding:12px;border-radius:14px;border:1px solid #e5e7eb;outline:none}textarea{min-height:96px;resize:vertical}.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.btn{border:none;padding:12px 14px;border-radius:14px;font-weight:700;cursor:pointer}.btn-primary{background:linear-gradient(90deg,var(--brand),var(--brand-2));color:#003041}.btn-ghost{background:#f1f5f9}.btn-danger{background:#fee2e2;color:#991b1b}.btn-link{background:transparent;color:#0ea5e9;text-decoration:underline}
+    .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.kpi{background:#fff;border-radius:16px;padding:16px;box-shadow:var(--shadow)}.kpi h3{margin:0;font-size:13px;color:var(--muted)}.kpi p{margin:4px 0 0;font-size:26px;font-weight:800}
+    .progress{height:12px;background:#e2e8f0;border-radius:999px;overflow:hidden}.progress>div{height:100%;background:linear-gradient(90deg,var(--accent),var(--brand));width:0}
+    .list{display:grid;gap:12px;margin-top:12px}.item{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;padding:12px;border:1px solid #e5e7eb;border-radius:16px;background:#fff}.ico{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:#f0f9ff}.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700}.chip.done{background:#ecfdf5;color:#166534}.chip.todo{background:#fff7ed;color:#92400e}.chip.where{background:#eff6ff;color:#1d4ed8}.meta{font-size:12px;color:var(--muted)}.item .ops{display:flex;gap:6px}
+    .filters{display:flex;gap:10px;flex-wrap:wrap}.badges{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.badge{background:#fff;border:1px dashed #bae6fd;padding:10px 12px;border-radius:12px;box-shadow:var(--shadow);font-size:13px}.hint{font-size:13px;color:var(--muted)}
+    .login{position:fixed;inset:0;display:none;place-items:center;background:linear-gradient(120deg, rgba(43,183,218,.12), rgba(94,234,212,.12))}.login .panel{width:min(520px,92vw)}.hidden{display:none!important}
+    @media print{header,.tabs,.actions,.filters,.controls{display:none!important} body{background:#fff} .item{border:1px solid #000} .chip{border:1px solid #000}}
+  </style>
+  <!-- Firebase SDK (compat) - scripts loaded early but initialization happens inside DOMContentLoaded -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+</head>
+<body>
+  <header role="banner">
+    <div class="wrap row">
+      <div class="title" aria-label="Diário das Águas">
+        <div class="logo" aria-hidden="true"><span>💧</span></div>
+        <div>
+          <div style="font-size:20px;font-weight:800;line-height:1">Diário das Águas</div>
+          <div style="font-size:12px">Para escolas, famílias e comunidade</div>
+        </div>
+      </div>
+      <div class="grow"></div>
+      <span class="pill" id="hello">Olá!</span>
+      <button class="tab" id="toggleContrast" title="Alto contraste" aria-pressed="false">Alto Contraste</button>
+      <button class="tab" id="switchUser" title="Trocar aluno">Trocar Aluno</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="card" style="margin-bottom:12px">
+      <div class="tabs" role="tablist" aria-label="Navegação principal">
+        <button class="tab" role="tab" aria-selected="true" data-view="registro">✍️ Registro</button>
+        <button class="tab" role="tab" aria-selected="false" data-view="diario">📒 Meu Diário</button>
+        <button class="tab" role="tab" aria-selected="false" data-view="metas">🎯 Metas Rápidas</button>
+        <button class="tab" role="tab" aria-selected="false" data-view="dicas">💡 Dicas</button>
+        <button class="tab" role="tab" aria-selected="false" data-view="plataforma">🧩 Plataforma</button>
+        <button class="tab" role="tab" aria-selected="false" data-view="professora">📊 Professora</button>
+      </div>
+    </div>
+
+    <!-- Registro / Formulário -->
+    <section id="view-registro" class="grid grid-2">
+      <div class="card">
+        <h2 style="margin:0 0 10px">Adicionar ação</h2>
+        <p class="hint">Conte o que você <b>fez</b> ou o que <b>precisa fazer</b> para cuidar da água.</p>
+        <div class="grid grid-3" style="margin-top:8px">
+          <div>
+            <label for="date">Data</label>
+            <input id="date" type="date" />
+          </div>
+          <div>
+            <label for="where">Lugar</label>
+            <select id="where" aria-label="Lugar"><option>Casa</option><option>Escola</option><option>Comunidade</option></select>
+          </div>
+          <div>
+            <label for="type">Tipo</label>
+            <select id="type" aria-label="Tipo"><option>Feito</option><option>A Fazer</option></select>
+          </div>
+        </div>
+        <div class="grid" style="margin-top:8px">
+          <div>
+            <label for="title">Título (curtinho)</label>
+            <input id="title" placeholder="Ex.: Fechei a torneira enquanto escovava" maxlength="80" />
+          </div>
+          <div>
+            <label for="emoji">Emoji</label>
+            <select id="emoji" aria-label="Emoji para a ação"><option>💧</option><option>🚿</option><option>🪥</option><option>🪣</option><option>🌧️</option><option>🌿</option><option>🧼</option><option>🏫</option><option>🏠</option><option>👨‍👩‍👧‍👦</option></select>
+          </div>
+        </div>
+        <div style="margin-top:8px">
+          <label for="notes">Detalhes (opcional)</label>
+          <textarea id="notes" placeholder="Conte mais…"></textarea>
+        </div>
+        <div class="actions" style="margin-top:12px">
+          <button class="btn btn-primary" id="saveBtn">Salvar ação</button>
+          <button class="btn btn-ghost" id="clearForm">Limpar</button>
+          <span class="hint" id="saveHint" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 10px">Seu progresso</h2>
+        <div class="kpis" aria-label="Indicadores">
+          <div class="kpi"><h3>Ações feitas</h3><p id="doneCount">0</p></div>
+          <div class="kpi"><h3>A fazer</h3><p id="todoCount">0</p></div>
+        </div>
+        <div style="margin-top:12px">
+          <div class="progress" aria-label="Progresso de ações"><div id="progressBar"></div></div>
+          <div class="hint" id="progressLabel" style="margin-top:6px">0% concluído</div>
+        </div>
+        <div class="badges" id="badges"></div>
+      </div>
+    </section>
+
+    <!-- Diário (lista) -->
+    <section id="view-diario" class="card hidden">
+      <div class="controls" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <div class="filters" role="region" aria-label="Filtros">
+          <input id="q" placeholder="Buscar…" aria-label="Buscar" />
+          <select id="fWhere" aria-label="Filtrar por lugar"><option value="">Todos os lugares</option><option>Casa</option><option>Escola</option><option>Comunidade</option></select>
+          <select id="fType" aria-label="Filtrar por tipo"><option value="">Feito + A Fazer</option><option>Feito</option><option>A Fazer</option></select>
+          <select id="fSort" aria-label="Ordenar"><option value="new">Mais recentes</option><option value="old">Mais antigas</option></select>
+        </div>
+        <div class="grow"></div>
+        <div class="actions">
+          <button class="btn btn-ghost" id="exportCsv">Baixar CSV</button>
+          <button class="btn btn-ghost" onclick="window.print()">Imprimir</button>
+          <button class="btn btn-danger" id="resetDiary">Resetar Diário</button>
+        </div>
+      </div>
+      <div class="list" id="list" aria-live="polite"></div>
+    </section>
+
+    <!-- Metas -->
+    <section id="view-metas" class="card hidden">
+      <h2 style="margin:0 0 10px">Metas rápidas (adicione com 1 clique!)</h2>
+      <div class="list" id="quickGoals"></div>
+    </section>
+
+    <!-- Dicas -->
+    <section id="view-dicas" class="card hidden">
+      <h2 style="margin:0 0 10px">Dicas para economizar água</h2>
+      <ul>
+        <li>Feche a torneira enquanto escova os dentes ou ensaboa a louça.</li>
+        <li>Banhos curtos: tente 5 minutos ⏱️.</li>
+        <li>Reaproveite água da chuva para regar plantas 🌧️🌿.</li>
+        <li>Conserte vazamentos – pingos viram litros em um dia!</li>
+        <li>Na escola, ajude a lembrar colegas e professores sobre o uso consciente.</li>
+        <li>Use balde para lavar o carro, nunca mangueira.</li>
+      </ul>
+      <p class="hint">Dica: transforme as dicas em <b>metas</b> clicando na aba “Metas Rápidas”.</p>
+    </section>
+
+    <!-- Plataforma -->
+    <section id="view-plataforma" class="card hidden">
+      <h2>📘 Atividades e Respostas</h2>
+      <div class="card" style="margin-top:14px">
+        <h3>✍️ Resposta do Aluno</h3>
+        <textarea id="plataformaResposta" placeholder="Digite aqui..." style="min-height:120px"></textarea>
+        <p class="hint">Salvo automaticamente neste dispositivo.</p>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3>🖼️ Envio de Imagem</h3>
+        <input type="file" id="plataformaImagemInput" accept="image/*">
+        <img id="plataformaImagemPreview" style="margin-top:12px;max-width:100%;border-radius:12px" />
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3>📚 Atividades enviadas pela professora</h3>
+        <div id="plataformaAtividades"></div>
+        <h4 style="margin-top:14px">Adicionar nova atividade</h4>
+        <textarea id="plataformaNovaAtividade" placeholder="Digite a atividade..." style="min-height:80px"></textarea>
+        <button class="btn btn-primary" id="plataformaAdicionarAtividade">Adicionar</button>
+      </div>
+    </section>
+
+    <!-- Painel Professora -->
+    <section id="view-professora" class="card hidden">
+      <h2>📊 Painel da Professora</h2>
+      <p class="hint">Veja todas as respostas salvas na nuvem.</p>
+      <button class="btn btn-primary" id="professoraReload">Recarregar</button>
+      <div id="professoraLista" class="list" style="margin-top:16px"></div>
+    </section>
+
+    <!-- Modal Detalhes Aluno -->
+    <dialog id="profDetalhesDialog" style="border:none;border-radius:16px;padding:0;width:min(650px,95vw)">
+      <div class="card" style="margin:0">
+        <h3 id="profDetalhesTitulo" style="margin:0 0 10px">Detalhes do Aluno</h3>
+        <div id="profDetalhesConteudo" style="max-height:60vh;overflow-y:auto"></div>
+        <div class="actions" style="justify-content:flex-end;margin-top:12px">
+          <button class="btn btn-primary" id="profFecharDetalhes">Fechar</button>
+        </div>
+      </div>
+    </dialog>
+
+  </main>
+
+  <div class="login" id="login" role="dialog" aria-modal="true">
+    <div class="panel card">
+      <div class="row" style="justify-content:center;text-align:center">
+        <div class="logo"><span>💧</span></div>
+        <h2 style="margin:0">Bem-vindo(a) ao Diário das Águas</h2>
+        <p class="hint">Digite seu nome para personalizar seu diário. Não precisa de senha.</p>
+        <input id="studentName" placeholder="Seu nome" style="max-width:360px" />
+        <div class="actions" style="justify-content:center">
+          <button class="btn btn-primary" id="enterBtn">Entrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="editDialog" style="border:none;border-radius:16px;padding:0;width:min(560px,92vw)">
+    <form method="dialog" class="card" style="margin:0">
+      <h3 style="margin:0 0 10px">Editar ação</h3>
+      <input type="hidden" id="editId" />
+      <div class="grid grid-3">
+        <div><label for="editDate">Data</label><input id="editDate" type="date" /></div>
+        <div><label for="editWhere">Lugar</label><select id="editWhere"><option>Casa</option><option>Escola</option><option>Comunidade</option></select></div>
+        <div><label for="editType">Tipo</label><select id="editType"><option>Feito</option><option>A Fazer</option></select></div>
+      </div>
+      <div style="margin-top:8px"><label for="editTitle">Título</label><input id="editTitle" /></div>
+      <div class="grid" style="margin-top:8px"><div><label for="editEmoji">Emoji</label><select id="editEmoji"><option>💧</option><option>🚿</option><option>🪥</option><option>🪣</option><option>🌧️</option><option>🌿</option><option>🧼</option><option>🏫</option><option>🏠</option><option>👨‍👩‍👧‍👦</option></select></div></div>
+      <div style="margin-top:8px"><label for="editNotes">Detalhes</label><textarea id="editNotes"></textarea></div>
+      <div class="actions" style="margin-top:12px;justify-content:flex-end"><button class="btn btn-ghost" value="cancel">Cancelar</button><button class="btn btn-primary" id="editSaveBtn" value="default">Salvar</button></div>
+    </form>
+  </dialog>
+
+  <script>
+    // Entrypoint after DOM ready
+    document.addEventListener('DOMContentLoaded', ()=>{
+      // ===== Util =====
+      const $ = sel => document.querySelector(sel);
+      const $$ = sel => Array.from(document.querySelectorAll(sel));
+      const today = () => new Date().toISOString().slice(0,10);
+
+      // ===== Estado =====
+      let currentUser = localStorage.getItem('diarioAguas_user') || '';
+      function keyFor(name){ return 'diarioAguas_entries_' + (name || 'anonimo'); }
+      let storageKey = keyFor(currentUser);
+      let entries = JSON.parse(localStorage.getItem(storageKey) || '[]');
+
+      // ===== Login =====
+      function ensureLogin(){
+        if(!currentUser){
+          $('#login').style.display = 'grid';
+          $('#studentName').focus();
+        } else {
+          $('#hello').textContent = 'Olá, ' + currentUser + '!';
+          $('#login').style.display = 'none';
+        }
+      }
+
+      $('#enterBtn').addEventListener('click', ()=>{
+        const name = $('#studentName').value.trim();
+        if(!name){ alert('Digite seu nome 🙂'); return; }
+        currentUser = name;
+        localStorage.setItem('diarioAguas_user', currentUser);
+        storageKey = keyFor(currentUser);
+        entries = JSON.parse(localStorage.getItem(storageKey) || '[]');
+        $('#hello').textContent = 'Olá, ' + currentUser + '!';
+        $('#login').style.display = 'none';
+        renderAll();
+      });
+
+      $('#switchUser').addEventListener('click', ()=>{
+        $('#studentName').value = '';
+        $('#login').style.display = 'grid';
+        $('#studentName').focus();
+      });
+
+      // ===== Alto contraste =====
+      $('#toggleContrast').addEventListener('click', (e)=>{
+        const isHigh = document.body.getAttribute('data-contrast') === 'high';
+        document.body.setAttribute('data-contrast', isHigh ? 'normal' : 'high');
+        e.currentTarget.setAttribute('aria-pressed', (!isHigh).toString());
+      });
+
+      // ===== Tabs =====
+      $$('.tab[role="tab"]').forEach(btn => btn.addEventListener('click', ()=> switchView(btn.dataset.view)));
+      function switchView(view){
+        $$('.tab[role="tab"]').forEach(t => t.setAttribute('aria-selected', (t.dataset.view===view).toString()));
+        const allViews = ['registro','diario','metas','dicas','plataforma','professora'];
+        allViews.forEach(v => {
+          const el = document.getElementById('view-'+v);
+          if(!el) return;
+          el.classList.toggle('hidden', v!==view);
+        });
+      }
+
+      // ===== Form actions =====
+      $('#date').value = today();
+      $('#clearForm').addEventListener('click', ()=>{
+        $('#date').value = today(); $('#where').value = 'Casa'; $('#type').value = 'Feito'; $('#title').value = ''; $('#emoji').value = '💧'; $('#notes').value = ''; $('#saveHint').textContent = '';
+      });
+
+      $('#saveBtn').addEventListener('click', ()=>{
+        const item = { id: String(Date.now()), date: $('#date').value || today(), where: $('#where').value, type: $('#type').value, title: ($('#title').value||'').trim(), notes: $('#notes').value.trim(), emoji: $('#emoji').value };
+        if(!item.title){ alert('Escreva um título 🙂'); return; }
+        entries.unshift(item); persist(); $('#saveHint').textContent = 'Salvo!'; renderAll(); $('#title').value = ''; $('#notes').value = '';
+      });
+
+      // make persist available in this scope and on window so backup code can hook into it later
+      function persist(){ localStorage.setItem(storageKey, JSON.stringify(entries)); }
+      window.persist = persist;
+
+      // ===== Render list & stats =====
+      function renderList(){
+        const q = $('#q').value.toLowerCase(); const fw = $('#fWhere').value; const ft = $('#fType').value; const sort = $('#fSort').value;
+        let list = entries.filter(e => (!fw || e.where===fw) && (!ft || e.type===ft) && (!q || (e.title+e.notes+e.where+e.type).toLowerCase().includes(q)) );
+        list.sort((a,b)=> sort==='new' ? (b.id.localeCompare(a.id)) : (a.id.localeCompare(b.id)) );
+        const container = $('#list'); container.innerHTML = '';
+        if(list.length===0){ container.innerHTML = '<p class="hint">Sem registros ainda. Adicione na aba <b>Registro</b> 😊</p>'; return; }
+        for(const e of list){
+          const div = document.createElement('div'); div.className = 'item';
+          div.innerHTML = `
+            <div class="ico" aria-hidden="true">${e.emoji||'💧'}</div>
+            <div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><strong>${escapeHtml(e.title)}</strong><span class="chip where">📍 ${e.where}</span><span class="chip ${e.type==='Feito'?'done':'todo'}">${e.type==='Feito'?'✔️ Feito':'📝 A Fazer'}</span></div>
+              <div class="meta">${formatDate(e.date)} • ${e.notes ? es
